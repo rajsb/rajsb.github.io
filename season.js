@@ -59,7 +59,7 @@ function measure() {
   canvas.height = height * ratio
   pen.scale(ratio, ratio)
   pen.lineCap = 'round'
-  flakes = Array.from({ length: Math.min(80, (width * height) / 13_000) }, () => ({
+  flakes = Array.from({ length: Math.min(220, (width * height) / 13_000) }, () => ({
     x: between(0, width),
     y: between(0, height),
     size: between(1, 2.8),
