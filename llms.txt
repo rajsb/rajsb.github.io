@@ -17,7 +17,7 @@ Before that I was at BNP Paribas, mostly working on web apps. I built full stack
 
 ## Writing and mentions
 
-- [One less step to prepare your launch](https://www.producthunt.com/p/producthunt/one-less-step-to-prepare-your-launch): Written by Rajkumar, 2026
+- [One less step to prepare your launch](https://www.producthunt.com/p/producthunt/one-less-step-to-prepare-your-launch): 2026
 - [Introducing the new visual launch editor](https://www.producthunt.com/p/producthunt/introducing-the-new-visual-launch-editor): Mentioned, 2026
 - [Product Hunt partners with ScreenSpace](https://www.producthunt.com/stories/product-hunt-partners-with-screenspace): Mentioned, 2023
 - [The making of Product Hubs](https://www.producthunt.com/stories/the-making-of-product-hubs): Quoted, 2022
