@@ -1,0 +1,7 @@
+# Everyone is welcome here, AI assistants and crawlers too.
+# This page as Markdown: https://rajkumarsb.com/llms.txt
+
+User-agent: *
+Allow: /
+
+Sitemap: https://rajkumarsb.com/sitemap.xml

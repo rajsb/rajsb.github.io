@@ -1,0 +1,37 @@
+# Rajkumar Balakrishnan
+
+> Software engineer at Product Hunt, in Chennai. This is the personal site at https://rajkumarsb.com/, as Markdown.
+
+I work on Product Hunt, where people launch new things every day. I’ve helped build the visual launch editor and the submission flow behind it, Product Hubs, launch pages, interactive demos, comments, reviews and the Golden Kitty Awards.
+
+Before that I was at BNP Paribas, mostly working on web apps. I built full stack apps, data processors, developer tools and small design systems for the team. In my own time I make small apps.
+
+## Work
+
+- [Product Hunt](https://www.producthunt.com/): Software Engineer, 2021 to now
+- [BNP Paribas](https://group.bnpparibas/en/): Software Developer, 2017 to 2021
+
+## Experiments
+
+- [Left on README](https://rajsb.github.io/left-on-readme/): See how you treat your coding agents
+
+## Writing and mentions
+
+- [One less step to prepare your launch](https://www.producthunt.com/p/producthunt/one-less-step-to-prepare-your-launch): Written by Rajkumar, 2026
+- [Introducing the new visual launch editor](https://www.producthunt.com/p/producthunt/introducing-the-new-visual-launch-editor): Mentioned, 2026
+- [Product Hunt partners with ScreenSpace](https://www.producthunt.com/stories/product-hunt-partners-with-screenspace): Mentioned, 2023
+- [The making of Product Hubs](https://www.producthunt.com/stories/the-making-of-product-hubs): Quoted, 2022
+
+## Captures from travel
+
+- [A cat, waiting its turn](https://rajkumarsb.com/travel/cat.webp): A black and white cat sitting under a sign for a public toilet
+- [Barcelona](https://rajkumarsb.com/travel/barcelona.webp): Barcelona from a hill, with the Sagrada Família in the middle and the sea behind
+- [Montserrat, Spain](https://rajkumarsb.com/travel/montserrat.webp): The abbey of Montserrat, between tall rocks and a green valley
+- [The Golden Gate, from Alcatraz](https://rajkumarsb.com/travel/golden.webp): The Golden Gate Bridge at sunset, with a ship passing by
+- [Portugal](https://rajkumarsb.com/travel/portugal.webp): A bay in Portugal in the evening, with a white building above the waves
+
+## Find me
+
+- [X](https://x.com/Rajsb_)
+- [GitHub](https://github.com/rajsb)
+- [Product Hunt](https://www.producthunt.com/@rajsb_)
