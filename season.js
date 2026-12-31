@@ -3,12 +3,13 @@
 const SNOW = { from: 1220, to: 102 }
 const FIREWORKS = { from: 1231, to: 101 }
 
-// The gathered snow is a row of heights, one every few pixels. A flake adds a
-// low mound where it lands, and everything melts a little all the time.
+// The gathered snow is a row of points, one every few pixels. Each goes from 0,
+// bare, to 1, as deep as the snow gets there. A flake adds a little where it
+// lands, and the pointer melts what it touches.
 const GAP = 8
-const MOUND = { height: 2.4, spread: 22 }
-const MELT_SECONDS = 60
-const DEEPEST = 26
+const MOUND = { share: 0.08, spread: 34 }
+const FILL_SECONDS = 60
+const WARMTH = { speed: 14, spread: 38 }
 
 const calendar = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
@@ -42,6 +43,8 @@ let colours = {}
 let flakes = []
 let fallen = []
 let ground = []
+let deepest = []
+let warm = null
 let rockets = []
 let sparks = []
 let hasFireworks = false
@@ -65,8 +68,31 @@ function measure() {
     size: between(1, 2.8),
     sway: between(0, 6),
   }))
-  fallen = Array(Math.ceil(width / GAP) + 1).fill(0)
-  ground = [...fallen]
+
+  // A new window size keeps the snow that is already there.
+  const points = Math.ceil(width / GAP) + 1
+  const stretch = (row) => Array.from({ length: points }, (_, index) => row[Math.floor((index / points) * row.length)] ?? 0)
+
+  fallen = stretch(fallen)
+  ground = stretch(ground)
+  deepest = drifts(points)
+}
+
+// Two slow waves make some places deeper than others.
+function drifts(points) {
+  const most = Math.min(100, Math.max(56, height * 0.09))
+
+  return Array.from({ length: points }, (_, index) => {
+    const x = index * GAP
+
+    return most * (0.76 + 0.15 * Math.sin(x / 190 + 1) + 0.09 * Math.sin(x / 83))
+  })
+}
+
+const depthAt = (x) => {
+  const index = Math.min(ground.length - 1, Math.max(0, Math.round(x / GAP)))
+
+  return ground[index] * deepest[index]
 }
 
 function mixColours() {
@@ -75,6 +101,7 @@ function mixColours() {
   colours = {
     snow: style.getPropertyValue('--snow'),
     ground: style.getPropertyValue('--ground'),
+    crest: style.getPropertyValue('--crest'),
     sparks: style.getPropertyValue('--sparks').split(', '),
   }
 }
@@ -119,33 +146,69 @@ function burst({ x, top, colour, force, strength }) {
   }
 }
 
-function land(x) {
-  fallen = fallen.map((depth, index) => {
-    const away = (index * GAP - x) / MOUND.spread
+const near = (distance, spread) => Math.exp(-((distance / spread) ** 2) / 2)
 
-    return Math.min(DEEPEST, depth + MOUND.height * Math.exp((-away * away) / 2))
+function land(x) {
+  fallen = fallen.map((full, index) => full + (1 - full) * MOUND.share * near(index * GAP - x, MOUND.spread))
+}
+
+// A hidden tab draws nothing, so the snow that fell meanwhile is added at once.
+function catchUp(seconds) {
+  fallen = fallen.map((full) => 1 - (1 - full) * Math.exp(-seconds / FILL_SECONDS))
+  ground = [...fallen]
+}
+
+// A fast pointer skips pixels, so this melts everything between two frames.
+function melt(seconds) {
+  if (!warm) return
+
+  const from = Math.min(warm.x, warm.before)
+  const to = Math.max(warm.x, warm.before)
+
+  fallen = fallen.map((full, index) => {
+    const x = index * GAP
+    const away = Math.max(from - x, x - to, 0)
+
+    return full * Math.exp(-seconds * WARMTH.speed * near(away, WARMTH.spread))
   })
+  warm.before = warm.x
 }
 
 // A phone hides its toolbar as you scroll, so the bottom of the window moves.
+const bottomEdge = () => Math.min(height, innerHeight)
+
 function gather(seconds) {
-  const bottom = Math.min(height, innerHeight)
-  const melted = Math.exp(-seconds / MELT_SECONDS)
+  const bottom = bottomEdge()
 
-  fallen = fallen.map((depth) => depth * melted)
-  ground = ground.map((depth, index) => depth + (fallen[index] - depth) * Math.min(1, seconds * 1.5))
+  melt(seconds)
+  ground = ground.map((full, index) => {
+    const speed = fallen[index] < full ? 9 : 1.5
 
-  pen.beginPath()
-  ground.forEach((depth, index) => pen.lineTo(index * GAP, bottom - depth))
-  pen.lineTo(width + GAP, height + GAP)
-  pen.lineTo(-GAP, height + GAP)
-  pen.closePath()
+    return full + (fallen[index] - full) * Math.min(1, seconds * speed)
+  })
+
+  const drift = new Path2D()
+
+  ground.forEach((full, index) => drift.lineTo(index * GAP, bottom - full * deepest[index]))
+  drift.lineTo(width + GAP, height + GAP)
+  drift.lineTo(-GAP, height + GAP)
+  drift.closePath()
+
+  // The top catches the light, and each lower layer fades it a little more.
+  pen.save()
+  pen.fillStyle = colours.crest
+  pen.fill(drift)
   pen.fillStyle = colours.ground
-  pen.fill()
+  pen.globalAlpha = 0.24
+  for (let layer = 0; layer < 14; layer++) {
+    pen.translate(0, 1.75)
+    pen.fill(drift)
+  }
+  pen.restore()
 }
 
 function snow(seconds) {
-  const bottom = Math.min(height, innerHeight)
+  const bottom = bottomEdge()
 
   pen.fillStyle = colours.snow
   pen.beginPath()
@@ -154,10 +217,10 @@ function snow(seconds) {
     flake.sway += seconds * 0.7
     flake.x += Math.sin(flake.sway) * 9 * seconds
     flake.y += (12 + flake.size * 11) * seconds
-    if (flake.y > bottom - (ground[Math.round(flake.x / GAP)] ?? 0)) {
+    if (flake.y > bottom - depthAt(flake.x)) {
       land(flake.x)
       flake.y = -4
-      flake.x = between(0, width)
+      flake.x = between(-MOUND.spread, width + MOUND.spread)
     }
 
     pen.moveTo(flake.x + flake.size, flake.y)
@@ -228,11 +291,13 @@ function fireworks(seconds) {
 function draw(now) {
   frame = requestAnimationFrame(draw)
 
-  // After a hidden tab or an open photo, it goes on from where it was.
-  const seconds = Math.min(0.05, (now - last) / 1000)
+  if (viewer.open) return
+
+  const since = (now - last) / 1000
+  const seconds = Math.min(0.05, since)
 
   last = now
-  if (viewer.open) return
+  if (since > 1) catchUp(since)
 
   pen.clearRect(0, 0, width, height)
   snow(seconds)
@@ -290,6 +355,23 @@ button.addEventListener('click', () => {
   else play()
   label()
 })
+
+// The canvas is behind the page, so the window listens for it.
+function feel({ x, y }) {
+  const isInSnow = y > bottomEdge() - Math.max(...deepest) - 16
+
+  warm = isInSnow ? { x, before: warm?.x ?? x } : null
+}
+
+const letGo = () => {
+  warm = null
+}
+
+window.addEventListener('pointermove', feel, { passive: true })
+window.addEventListener('pointerdown', feel, { passive: true })
+window.addEventListener('pointercancel', letGo)
+window.addEventListener('pointerup', (event) => event.pointerType === 'touch' && letGo())
+root.addEventListener('pointerleave', letGo)
 
 new MutationObserver(mixColours).observe(root, { attributeFilter: ['data-sky'] })
 new ResizeObserver(() => canvas.isConnected && measure()).observe(canvas)
