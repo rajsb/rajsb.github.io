@@ -7,7 +7,7 @@ const COUNTERS = {
 
 const token = COUNTERS[location.hostname]
 
-if (token) {
+function count() {
   const beacon = document.createElement('script')
 
   beacon.type = 'module'
@@ -15,3 +15,6 @@ if (token) {
   beacon.dataset.cfBeacon = JSON.stringify({ token })
   document.head.append(beacon)
 }
+
+// The page comes first, so this waits until everything else has loaded.
+if (token) window.addEventListener('load', count)

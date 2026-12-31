@@ -481,29 +481,22 @@ html:has(.viewer[open]) {
   }
 }
 
-/* The page comes in once, from top to bottom. */
+/* You can read the intro at once. The rest comes in below it, top to bottom. */
 @media (prefers-reduced-motion: no-preference) {
-  header,
-  section {
+  section + section {
     animation: arrive 700ms var(--ease-out) backwards;
   }
-  section:nth-of-type(1) {
+  section:nth-of-type(3) {
     animation-delay: 60ms;
   }
-  section:nth-of-type(2) {
+  section:nth-of-type(4) {
     animation-delay: 120ms;
   }
-  section:nth-of-type(3) {
+  section:nth-of-type(5) {
     animation-delay: 180ms;
   }
-  section:nth-of-type(4) {
-    animation-delay: 240ms;
-  }
-  section:nth-of-type(5) {
-    animation-delay: 300ms;
-  }
   section:nth-of-type(6) {
-    animation-delay: 360ms;
+    animation-delay: 240ms;
   }
 }
 
