@@ -3,6 +3,13 @@
 const SNOW = { from: 1220, to: 102 }
 const FIREWORKS = { from: 1231, to: 101 }
 
+// The gathered snow is a row of heights, one every few pixels. A flake adds a
+// low mound where it lands, and everything melts a little all the time.
+const GAP = 8
+const MOUND = { height: 2.4, spread: 22 }
+const MELT_SECONDS = 60
+const DEEPEST = 26
+
 const calendar = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
   month: 'numeric',
@@ -33,6 +40,8 @@ let width = 0
 let height = 0
 let colours = {}
 let flakes = []
+let fallen = []
+let ground = []
 let rockets = []
 let sparks = []
 let hasFireworks = false
@@ -56,6 +65,8 @@ function measure() {
     size: between(1, 2.8),
     sway: between(0, 6),
   }))
+  fallen = Array(Math.ceil(width / GAP) + 1).fill(0)
+  ground = [...fallen]
 }
 
 function mixColours() {
@@ -63,6 +74,7 @@ function mixColours() {
 
   colours = {
     snow: style.getPropertyValue('--snow'),
+    ground: style.getPropertyValue('--ground'),
     sparks: style.getPropertyValue('--sparks').split(', '),
   }
 }
@@ -107,7 +119,34 @@ function burst({ x, top, colour, force, strength }) {
   }
 }
 
+function land(x) {
+  fallen = fallen.map((depth, index) => {
+    const away = (index * GAP - x) / MOUND.spread
+
+    return Math.min(DEEPEST, depth + MOUND.height * Math.exp((-away * away) / 2))
+  })
+}
+
+// A phone hides its toolbar as you scroll, so the bottom of the window moves.
+function gather(seconds) {
+  const bottom = Math.min(height, innerHeight)
+  const melted = Math.exp(-seconds / MELT_SECONDS)
+
+  fallen = fallen.map((depth) => depth * melted)
+  ground = ground.map((depth, index) => depth + (fallen[index] - depth) * Math.min(1, seconds * 1.5))
+
+  pen.beginPath()
+  ground.forEach((depth, index) => pen.lineTo(index * GAP, bottom - depth))
+  pen.lineTo(width + GAP, height + GAP)
+  pen.lineTo(-GAP, height + GAP)
+  pen.closePath()
+  pen.fillStyle = colours.ground
+  pen.fill()
+}
+
 function snow(seconds) {
+  const bottom = Math.min(height, innerHeight)
+
   pen.fillStyle = colours.snow
   pen.beginPath()
 
@@ -115,7 +154,8 @@ function snow(seconds) {
     flake.sway += seconds * 0.7
     flake.x += Math.sin(flake.sway) * 9 * seconds
     flake.y += (12 + flake.size * 11) * seconds
-    if (flake.y > height + 4) {
+    if (flake.y > bottom - (ground[Math.round(flake.x / GAP)] ?? 0)) {
+      land(flake.x)
       flake.y = -4
       flake.x = between(0, width)
     }
@@ -197,6 +237,7 @@ function draw(now) {
   pen.clearRect(0, 0, width, height)
   snow(seconds)
   fireworks(seconds)
+  gather(seconds)
 }
 
 function play() {
