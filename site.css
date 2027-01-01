@@ -63,8 +63,8 @@
   --ink: #dce6e6;
   --soft: #a3b7bc;
   --snow: #7d9198;
-  --ground: #35474f;
-  --crest: #b7c8cc;
+  --ground: #a8bac0;
+  --crest: #e6eeef;
   --sparks: #f0b47c, #f2dc9a, #9ed0c4, #e79a9a;
   color-scheme: dark;
 }
@@ -247,19 +247,35 @@ h2 {
   opacity: 0.7;
 }
 
-/* The snow and the fireworks, behind the page. See season.js. */
-.season {
+/* The falling snow and the fireworks are behind the page, and the gathered snow
+   is in front of it. See season.js. */
+.season,
+.drift {
   position: fixed;
-  inset: 0;
-  z-index: -1;
+  left: 0;
   width: 100%;
-  height: 100lvh;
   opacity: 0;
   pointer-events: none;
   transition: opacity 600ms ease;
 }
-.season.on {
+.season {
+  top: 0;
+  z-index: -1;
+  height: 100lvh;
+}
+.drift {
+  bottom: -120px;
+  z-index: 10;
+  height: 240px;
+}
+.season.on,
+.drift.on {
   opacity: 1;
+}
+@media print {
+  .drift {
+    display: none;
+  }
 }
 
 .stop {

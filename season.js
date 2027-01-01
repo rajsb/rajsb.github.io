@@ -5,11 +5,12 @@ const FIREWORKS = { from: 1231, to: 101 }
 
 // The gathered snow is a row of points, one every few pixels. Each goes from 0,
 // bare, to 1, as deep as the snow gets there. A flake adds a little where it
-// lands, and the pointer melts what it touches.
+// lands. It covers the page, and the pointer melts what it touches.
 const GAP = 8
 const MOUND = { share: 0.08, spread: 34 }
 const FILL_SECONDS = 60
 const WARMTH = { speed: 14, spread: 38 }
+const ROOM = 120
 
 const calendar = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Kolkata',
@@ -34,8 +35,10 @@ const root = document.documentElement
 const viewer = document.querySelector('.viewer')
 const wantsLessMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const canvas = document.createElement('canvas')
+const front = document.createElement('canvas')
 const button = document.createElement('button')
 const pen = canvas.getContext('2d')
+const brush = front.getContext('2d')
 
 let width = 0
 let height = 0
@@ -45,6 +48,9 @@ let fallen = []
 let ground = []
 let deepest = []
 let warm = null
+let focused = null
+let isCovered = false
+let cooling = 0
 let rockets = []
 let sparks = []
 let hasFireworks = false
@@ -62,6 +68,9 @@ function measure() {
   canvas.height = height * ratio
   pen.scale(ratio, ratio)
   pen.lineCap = 'round'
+  front.width = width * ratio
+  front.height = front.clientHeight * ratio
+  brush.scale(ratio, ratio)
   flakes = Array.from({ length: Math.min(220, (width * height) / 13_000) }, () => ({
     x: between(0, width),
     y: between(0, height),
@@ -158,28 +167,42 @@ function catchUp(seconds) {
   ground = [...fallen]
 }
 
-// A fast pointer skips pixels, so this melts everything between two frames.
-function melt(seconds) {
-  if (!warm) return
+// A fast pointer skips pixels, so this is everything between two frames.
+function pointerSpan() {
+  const span = [Math.min(warm.x, warm.before), Math.max(warm.x, warm.before)]
 
-  const from = Math.min(warm.x, warm.before)
-  const to = Math.max(warm.x, warm.before)
-
-  fallen = fallen.map((full, index) => {
-    const x = index * GAP
-    const away = Math.max(from - x, x - to, 0)
-
-    return full * Math.exp(-seconds * WARMTH.speed * near(away, WARMTH.spread))
-  })
   warm.before = warm.x
+
+  return span
+}
+
+function focusSpan() {
+  const box = focused.getBoundingClientRect()
+
+  return isInSnow(box.bottom) && box.top < innerHeight ? [box.left, box.right] : null
+}
+
+function melt(seconds) {
+  const spans = [warm && pointerSpan(), focused && focusSpan()].filter(Boolean)
+
+  for (const [from, to] of spans) {
+    fallen = fallen.map((full, index) => {
+      const x = index * GAP
+      const away = Math.max(from - x, x - to, 0)
+
+      return full * Math.exp(-seconds * WARMTH.speed * near(away, WARMTH.spread))
+    })
+  }
 }
 
 // A phone hides its toolbar as you scroll, so the bottom of the window moves.
 const bottomEdge = () => Math.min(height, innerHeight)
 
-function gather(seconds) {
-  const bottom = bottomEdge()
+const isInSnow = (y) => y > bottomEdge() - Math.max(...deepest) - 16
 
+// This canvas hangs ROOM pixels below the window, as in site.css, so no gap
+// shows while the toolbar moves.
+function gather(seconds) {
   melt(seconds)
   ground = ground.map((full, index) => {
     const speed = fallen[index] < full ? 9 : 1.5
@@ -189,22 +212,23 @@ function gather(seconds) {
 
   const drift = new Path2D()
 
-  ground.forEach((full, index) => drift.lineTo(index * GAP, bottom - full * deepest[index]))
-  drift.lineTo(width + GAP, height + GAP)
-  drift.lineTo(-GAP, height + GAP)
+  ground.forEach((full, index) => drift.lineTo(index * GAP, ROOM - full * deepest[index]))
+  drift.lineTo(width + GAP, ROOM * 3)
+  drift.lineTo(-GAP, ROOM * 3)
   drift.closePath()
 
   // The top catches the light, and each lower layer fades it a little more.
-  pen.save()
-  pen.fillStyle = colours.crest
-  pen.fill(drift)
-  pen.fillStyle = colours.ground
-  pen.globalAlpha = 0.24
+  brush.clearRect(0, 0, width, ROOM * 2)
+  brush.save()
+  brush.fillStyle = colours.crest
+  brush.fill(drift)
+  brush.fillStyle = colours.ground
+  brush.globalAlpha = 0.24
   for (let layer = 0; layer < 14; layer++) {
-    pen.translate(0, 1.75)
-    pen.fill(drift)
+    brush.translate(0, 1.75)
+    brush.fill(drift)
   }
-  pen.restore()
+  brush.restore()
 }
 
 function snow(seconds) {
@@ -310,11 +334,13 @@ function play() {
   last = performance.now()
   frame = requestAnimationFrame(draw)
   canvas.classList.add('on')
+  front.classList.add('on')
 }
 
 function stop() {
   cancelAnimationFrame(frame)
   canvas.classList.remove('on')
+  front.classList.remove('on')
 }
 
 function label() {
@@ -330,7 +356,7 @@ function keepSeason() {
   label()
 
   if (isSeason && !canvas.isConnected) {
-    document.body.prepend(canvas)
+    document.body.prepend(canvas, front)
     document.querySelector('header').append(button)
     mixColours()
     measure()
@@ -340,12 +366,15 @@ function keepSeason() {
   if (!isSeason && canvas.isConnected) {
     stop()
     canvas.remove()
+    front.remove()
     button.remove()
   }
 }
 
 canvas.className = 'season'
 canvas.setAttribute('aria-hidden', 'true')
+front.className = 'drift'
+front.setAttribute('aria-hidden', 'true')
 button.className = 'stop'
 button.type = 'button'
 
@@ -356,22 +385,54 @@ button.addEventListener('click', () => {
   label()
 })
 
-// The canvas is behind the page, so the window listens for it.
+// Neither canvas takes the pointer, so the window listens for them.
 function feel({ x, y }) {
-  const isInSnow = y > bottomEdge() - Math.max(...deepest) - 16
-
-  warm = isInSnow ? { x, before: warm?.x ?? x } : null
+  clearTimeout(cooling)
+  warm = isInSnow(y) ? { x, before: warm?.x ?? x } : null
 }
 
 const letGo = () => {
   warm = null
 }
 
+// Nobody can see what is under the snow on a phone, so the first tap only
+// melts it, and the next one opens the link.
+function press(event) {
+  const isSnowing = canvas.isConnected && !isStopped && !viewer.open
+
+  isCovered = event.pointerType === 'touch' && isSnowing && event.y > bottomEdge() - depthAt(event.x)
+  feel(event)
+}
+
+function keepClosed(event) {
+  if (!isCovered) return
+
+  isCovered = false
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 window.addEventListener('pointermove', feel, { passive: true })
-window.addEventListener('pointerdown', feel, { passive: true })
-window.addEventListener('pointercancel', letGo)
-window.addEventListener('pointerup', (event) => event.pointerType === 'touch' && letGo())
-root.addEventListener('pointerleave', letGo)
+window.addEventListener('pointerdown', press, { passive: true })
+window.addEventListener('pointercancel', () => {
+  isCovered = false
+  letGo()
+})
+window.addEventListener('pointerup', (event) => {
+  if (event.pointerType === 'touch') cooling = setTimeout(letGo, 400)
+})
+window.addEventListener('click', keepClosed, { capture: true })
+root.addEventListener('pointerleave', (event) => {
+  if (event.pointerType !== 'touch') letGo()
+})
+
+// Moving through the links with the keyboard melts the snow over each one.
+window.addEventListener('focusin', ({ target }) => {
+  focused = target.matches(':focus-visible') ? target : null
+})
+window.addEventListener('focusout', () => {
+  focused = null
+})
 
 new MutationObserver(mixColours).observe(root, { attributeFilter: ['data-sky'] })
 new ResizeObserver(() => canvas.isConnected && measure()).observe(canvas)
