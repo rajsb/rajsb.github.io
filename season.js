@@ -74,7 +74,7 @@ function measure() {
   flakes = Array.from({ length: Math.min(220, (width * height) / 13_000) }, () => ({
     x: between(0, width),
     y: between(0, height),
-    size: between(1, 2.8),
+    size: between(1.4, 3.6),
     sway: between(0, 6),
   }))
 
@@ -240,7 +240,7 @@ function snow(seconds) {
   for (const flake of flakes) {
     flake.sway += seconds * 0.7
     flake.x += Math.sin(flake.sway) * 9 * seconds
-    flake.y += (12 + flake.size * 11) * seconds
+    flake.y += (12 + flake.size * 8.5) * seconds
     if (flake.y > bottom - depthAt(flake.x)) {
       land(flake.x)
       flake.y = -4
@@ -335,12 +335,14 @@ function play() {
   frame = requestAnimationFrame(draw)
   canvas.classList.add('on')
   front.classList.add('on')
+  root.dataset.snow = ''
 }
 
 function stop() {
   cancelAnimationFrame(frame)
   canvas.classList.remove('on')
   front.classList.remove('on')
+  delete root.dataset.snow
 }
 
 function label() {

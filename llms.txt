@@ -4,7 +4,7 @@
 
 I work on Product Hunt, where people launch new things every day. I’ve helped build the visual launch editor and the submission flow behind it, Product Hubs, launch pages, interactive demos, comments, reviews and the Golden Kitty Awards.
 
-Before that I was at BNP Paribas, mostly working on web apps. I built full stack apps, data processors, developer tools and small design systems for the team. In my own time I make small apps.
+Before that I was at BNP Paribas, mostly working on web apps. I built full stack apps, data processors, developer tools and small design systems for the team. In my own time I make small apps, read and play games.
 
 ## Work
 

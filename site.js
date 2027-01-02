@@ -53,12 +53,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function draw(hour) {
     shown = hour % DAY
 
-    // The sun crosses from 6 to 18, and the moon from 18 to 6.
+    // The sun crosses from 6 to 18, and the moon from 18 to 6. Both rest on the
+    // horizon at each end, so they are never cut off.
     const isDay = shown >= 6 && shown < 18
     const way = ((shown + 18) % 12) / 12
     const height = Math.sin(Math.PI * way)
-    const x = 32 - 28 * Math.cos(Math.PI * way)
-    const y = 30 - 24 * height
+    const x = 32 - 27 * Math.cos(Math.PI * way)
+    const y = 27 - 21 * height
 
     disc.setAttribute('cx', x)
     disc.setAttribute('cy', y)

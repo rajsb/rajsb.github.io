@@ -38,7 +38,7 @@
   --snow: #fffafa;
   --ground: #fffafa;
   --crest: #ffffff;
-  --sparks: #c2604f, #b98a2f, #7f6aa8;
+  --sparks: #a8442f, #8a6210, #64508f;
 }
 [data-sky='day'] {
   --paper: #dae2da;
@@ -47,7 +47,7 @@
   --snow: #fbfffb;
   --ground: #fbfffb;
   --crest: #ffffff;
-  --sparks: #c8693f, #a8892a, #3f8a70;
+  --sparks: #a94c22, #7a600f, #276b53;
 }
 [data-sky='evening'] {
   --paper: #dbd3df;
@@ -56,7 +56,7 @@
   --snow: #fdf9ff;
   --ground: #fdf9ff;
   --crest: #ffffff;
-  --sparks: #b85a78, #b5832f, #6f68b8;
+  --sparks: #9a3f5e, #85590f, #54499f;
 }
 [data-sky='night'] {
   --paper: #24343c;
@@ -67,6 +67,20 @@
   --crest: #e6eeef;
   --sparks: #f0b47c, #f2dc9a, #9ed0c4, #e79a9a;
   color-scheme: dark;
+}
+
+/* White snow hardly shows on the pale skies, so they get deeper while it falls. */
+[data-snow][data-sky='morning'] {
+  --paper: #d3bcba;
+  --soft: #58424a;
+}
+[data-snow][data-sky='day'] {
+  --paper: #b7c8bb;
+  --soft: #384a41;
+}
+[data-snow][data-sky='evening'] {
+  --paper: #bfb2c8;
+  --soft: #483a52;
 }
 
 *,
